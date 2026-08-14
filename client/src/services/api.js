@@ -13,6 +13,11 @@ export const getHackathonById = async (id) => {
   const response = await axios.get(`${API_BASE_URL}/hackathons/${id}`);
   return response.data;
 };
+// Create a new hackathon
+export const createHackathon = async (hackathonData) => {
+  const response = await axios.post(`${API_BASE_URL}/hackathons`, hackathonData);
+  return response.data;
+};
 
 // Update existing hackathon
 export const updateHackathon = async (id, hackathonData) => {
