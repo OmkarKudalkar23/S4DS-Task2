@@ -4,6 +4,12 @@ const SubmissionModel = require("../models/Submission");
 const HackathonModel = require("../models/Hackathon");
 const { getIsConnected } = require("../config/db");
 
+// Helper: returns true if the hackathon's deadline has passed
+const isDeadlinePassed = (hackathon) => {
+  if (!hackathon || !hackathon.submissionDeadline) return false;
+  return new Date() > new Date(hackathon.submissionDeadline);
+};
+
 // Create a project submission
 const createSubmission = async (req, res) => {
   try {
@@ -18,9 +24,15 @@ const createSubmission = async (req, res) => {
     const parsedHackathonId = parseInt(hackathonId, 10);
 
     if (getIsConnected()) {
-      const hackathonExists = await HackathonModel.findOne({ id: parsedHackathonId });
-      if (!hackathonExists) {
+      const hackathon = await HackathonModel.findOne({ id: parsedHackathonId });
+      if (!hackathon) {
         return res.status(404).json({ message: "Associated hackathon does not exist." });
+      }
+
+      if (isDeadlinePassed(hackathon)) {
+        return res.status(403).json({
+          message: "Submissions are closed. The deadline for this hackathon has passed."
+        });
       }
 
       const totalCount = await SubmissionModel.countDocuments();
@@ -41,12 +53,21 @@ const createSubmission = async (req, res) => {
     }
 
     // Fallback to in-memory store
-    const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
-    if (!hackathonExists) {
+    const hackathon = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    if (!hackathon) {
       return res.status(404).json({ message: "Associated hackathon does not exist." });
     }
 
-    const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;
+    if (isDeadlinePassed(hackathon)) {
+      return res.status(403).json({
+        message: "Submissions are closed. The deadline for this hackathon has passed."
+      });
+    }
+
+    const newId =
+      submissionsInMemory.length > 0
+        ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1
+        : 1;
 
     const newSubmission = {
       id: newId,

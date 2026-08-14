@@ -1,5 +1,22 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, createHackathon, updateHackathon, deleteHackathon } from "../services/api";
+import {
+  getHackathons,
+  createHackathon,
+  updateHackathon,
+  deleteHackathon,
+  updateDeadline
+} from "../services/api";
+
+const emptyForm = {
+  title: "",
+  description: "",
+  date: "",
+  submissionDeadline: "",
+  rules: "",
+  timeline: "",
+  location: "",
+  prizePool: ""
+};
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
@@ -10,15 +27,7 @@ const OrganizerDashboard = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingHackathon, setEditingHackathon] = useState(null);
   const [modalMode, setModalMode] = useState("edit");
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    date: "",
-    rules: "",
-    timeline: "",
-    location: "",
-    prizePool: ""
-  });
+  const [formData, setFormData] = useState(emptyForm);
 
   useEffect(() => {
     fetchData();
@@ -36,18 +45,13 @@ const OrganizerDashboard = () => {
     }
   };
 
+  // <input type="datetime-local"> needs "YYYY-MM-DDTHH:mm"
+  const toInputValue = (value) => (value ? value.slice(0, 16) : "");
+
   const handleOpenCreateModal = () => {
     setModalMode("create");
     setEditingHackathon(null);
-    setFormData({
-      title: "",
-      description: "",
-      date: "",
-      rules: "",
-      timeline: "",
-      location: "",
-      prizePool: ""
-    });
+    setFormData(emptyForm);
     setIsModalOpen(true);
   };
 
@@ -58,6 +62,7 @@ const OrganizerDashboard = () => {
       title: hackathon.title || "",
       description: hackathon.description || "",
       date: hackathon.date || "",
+      submissionDeadline: toInputValue(hackathon.submissionDeadline),
       rules: hackathon.rules || "",
       timeline: hackathon.timeline || "",
       location: hackathon.location || "",
@@ -80,11 +85,21 @@ const OrganizerDashboard = () => {
     e.preventDefault();
 
     try {
+      let hackathonId;
+
       if (modalMode === "create") {
-        await createHackathon(formData);
+        const created = await createHackathon(formData);
+        hackathonId = created.id;
       } else {
         await updateHackathon(editingHackathon.id, formData);
+        hackathonId = editingHackathon.id;
       }
+
+      // Deadline is managed by its own dedicated endpoint
+      if (formData.submissionDeadline) {
+        await updateDeadline(hackathonId, formData.submissionDeadline);
+      }
+
       handleCloseModal();
       fetchData();
     } catch (err) {
@@ -103,6 +118,11 @@ const OrganizerDashboard = () => {
     }
   };
 
+  const formatDeadline = (value) => {
+    if (!value) return <span className="text-muted">Not set</span>;
+    return new Date(value).toLocaleString();
+  };
+
   if (loading) return <div>Loading dashboard...</div>;
 
   return (
@@ -119,7 +139,9 @@ const OrganizerDashboard = () => {
       >
         <div>
           <h2>Organizer Dashboard</h2>
-          <p className="text-muted">Manage existing hackathons (Create, Edit details or Delete).</p>
+          <p className="text-muted">
+            Manage existing hackathons (Create, Edit details, set Deadlines or Delete).
+          </p>
         </div>
         <button onClick={handleOpenCreateModal} className="btn btn-primary">
           + Create Hackathon
@@ -135,6 +157,7 @@ const OrganizerDashboard = () => {
               <th>ID</th>
               <th>Title</th>
               <th>Date</th>
+              <th>Submission Deadline</th>
               <th>Location</th>
               <th>Actions</th>
             </tr>
@@ -142,7 +165,7 @@ const OrganizerDashboard = () => {
           <tbody>
             {hackathons.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center", color: "#64748b" }}>
+                <td colSpan="6" style={{ textAlign: "center", color: "#64748b" }}>
                   No hackathons found.
                 </td>
               </tr>
@@ -154,6 +177,7 @@ const OrganizerDashboard = () => {
                     <strong>{h.title}</strong>
                   </td>
                   <td>{h.date}</td>
+                  <td>{formatDeadline(h.submissionDeadline)}</td>
                   <td>{h.location}</td>
                   <td>
                     <div className="btn-group">
@@ -212,6 +236,19 @@ const OrganizerDashboard = () => {
                   onChange={handleInputChange}
                   required
                 />
+              </div>
+
+              <div className="form-group">
+                <label>Submission Deadline</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
+                  onChange={handleInputChange}
+                />
+                <small className="text-muted">
+                  Participants cannot submit projects after this time.
+                </small>
               </div>
 
               <div className="form-group">
