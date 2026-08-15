@@ -22,6 +22,14 @@ const createSubmission = async (req, res) => {
       if (!hackathonExists) {
         return res.status(404).json({ message: "Associated hackathon does not exist." });
       }
+      if (
+        hackathonExists.submissionDeadline &&
+        new Date() > new Date(hackathonExists.submissionDeadline)
+      ) {
+        return res.status(400).json({
+          message: "Submission deadline has passed."
+        });
+      }
 
       const totalCount = await SubmissionModel.countDocuments();
       const newSubmission = await SubmissionModel.create({
@@ -41,9 +49,11 @@ const createSubmission = async (req, res) => {
     }
 
     // Fallback to in-memory store
-    const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
-    if (!hackathonExists) {
-      return res.status(404).json({ message: "Associated hackathon does not exist." });
+    const hackathonExists = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    if (new Date() > new Date(hackathonExists.submissionDeadline)) {
+      return res.status(400).json({
+        message: "Submission deadline has passed."
+      });
     }
 
     const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;

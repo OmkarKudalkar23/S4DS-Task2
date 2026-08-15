@@ -13,6 +13,7 @@ const OrganizerDashboard = () => {
     title: "",
     description: "",
     date: "",
+    submissionDeadline: "",
     rules: "",
     timeline: "",
     location: "",
@@ -41,6 +42,7 @@ const OrganizerDashboard = () => {
       title: hackathon.title || "",
       description: hackathon.description || "",
       date: hackathon.date || "",
+      submissionDeadline: hackathon.submissionDeadline || "",
       rules: hackathon.rules || "",
       timeline: hackathon.timeline || "",
       location: hackathon.location || "",
@@ -55,6 +57,7 @@ const OrganizerDashboard = () => {
     title: "",
     description: "",
     date: "",
+    submissionDeadline: "",
     rules: "",
     timeline: "",
     location: "",
@@ -208,6 +211,17 @@ const OrganizerDashboard = () => {
                   type="date"
                   name="date"
                   value={formData.date}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Submission Deadline *</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
                   onChange={handleInputChange}
                   required
                 />
