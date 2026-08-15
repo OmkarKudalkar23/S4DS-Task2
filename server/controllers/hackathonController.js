@@ -41,16 +41,70 @@ const getHackathonById = async (req, res) => {
   }
 };
 
+// Create a new hackathon
+const createHackathon = async (req, res) => {
+  try {
+    const { title, description, date, submissionDeadline, location, prizePool } = req.body;
+
+    if (!title || !description || !date || !submissionDeadline) {
+      return res.status(400).json({
+        message: "Title, description, date, and submission deadline are required."
+      });
+    }
+
+    if (getIsConnected()) {
+      const lastHackathon = await HackathonModel.findOne().sort({ id: -1 });
+      const newId = lastHackathon ? lastHackathon.id + 1 : 1;
+
+      const newHackathon = await HackathonModel.create({
+        id: newId,
+        title,
+        description,
+        date,
+        submissionDeadline,
+        location: location || "",
+        prizePool: prizePool || ""
+      });
+
+      return res.status(201).json(newHackathon);
+    }
+
+    // Fallback to in-memory data
+    const newId =
+      hackathonsInMemory.length > 0
+        ? Math.max(...hackathonsInMemory.map((h) => h.id)) + 1
+        : 1;
+
+    const newHackathon = {
+      id: newId,
+      title,
+      description,
+      rules: "",
+      timeline: "",
+      date,
+      submissionDeadline: submissionDeadline || undefined,
+      location: location || "",
+      prizePool: prizePool || ""
+    };
+
+    hackathonsInMemory.push(newHackathon);
+
+    res.status(201).json(newHackathon);
+  } catch (error) {
+    res.status(500).json({ message: "Server error while creating hackathon." });
+  }
+};
+
 // Update an existing hackathon
 const updateHackathon = async (req, res) => {
   try {
     const hackathonId = parseInt(req.params.id, 10);
-    const { title, description, rules, timeline, date, location, prizePool } = req.body;
+    const { title, description, rules, timeline, date, submissionDeadline, location, prizePool } = req.body;
 
     if (getIsConnected()) {
       const updatedHackathon = await HackathonModel.findOneAndUpdate(
         { id: hackathonId },
-        { $set: { title, description, rules, timeline, date, location, prizePool } },
+        { $set: { title, description, rules, timeline, date, submissionDeadline, location, prizePool } },
         { new: true }
       );
 
@@ -71,6 +125,7 @@ const updateHackathon = async (req, res) => {
     if (rules !== undefined) hackathonsInMemory[hackathonIndex].rules = rules;
     if (timeline !== undefined) hackathonsInMemory[hackathonIndex].timeline = timeline;
     if (date !== undefined) hackathonsInMemory[hackathonIndex].date = date;
+    if (submissionDeadline !== undefined) hackathonsInMemory[hackathonIndex].submissionDeadline = submissionDeadline;
     if (location !== undefined) hackathonsInMemory[hackathonIndex].location = location;
     if (prizePool !== undefined) hackathonsInMemory[hackathonIndex].prizePool = prizePool;
 
@@ -108,6 +163,7 @@ const deleteHackathon = async (req, res) => {
 
 module.exports = {
   getAllHackathons,
+  createHackathon,
   getHackathonById,
   updateHackathon,
   deleteHackathon
