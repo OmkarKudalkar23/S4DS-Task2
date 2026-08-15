@@ -45,12 +45,12 @@ const getHackathonById = async (req, res) => {
 const updateHackathon = async (req, res) => {
   try {
     const hackathonId = parseInt(req.params.id, 10);
-    const { title, description, rules, timeline, date, location, prizePool } = req.body;
+    const { title, description, rules, timeline, date, location, prizePool, submissionDeadline } = req.body;
 
     if (getIsConnected()) {
       const updatedHackathon = await HackathonModel.findOneAndUpdate(
         { id: hackathonId },
-        { $set: { title, description, rules, timeline, date, location, prizePool } },
+        { $set: { title, description, rules, timeline, date, location, prizePool, submissionDeadline } },
         { new: true }
       );
 
@@ -73,6 +73,7 @@ const updateHackathon = async (req, res) => {
     if (date !== undefined) hackathonsInMemory[hackathonIndex].date = date;
     if (location !== undefined) hackathonsInMemory[hackathonIndex].location = location;
     if (prizePool !== undefined) hackathonsInMemory[hackathonIndex].prizePool = prizePool;
+    if (submissionDeadline !== undefined) hackathonsInMemory[hackathonIndex].submissionDeadline = submissionDeadline;
 
     res.status(200).json(hackathonsInMemory[hackathonIndex]);
   } catch (error) {
