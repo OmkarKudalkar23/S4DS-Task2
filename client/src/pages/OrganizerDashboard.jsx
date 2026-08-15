@@ -206,6 +206,26 @@ const OrganizerDashboard = () => {
               </div>
 
               <div className="form-group">
+                <label>Rules</label>
+                <textarea
+                  name="rules"
+                  value={formData.rules}
+                  onChange={handleInputChange}
+                  placeholder="Enter hackathon rules"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Timeline</label>
+                <textarea
+                  name="timeline"
+                  value={formData.timeline}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Theme Reveal: 9 AM | Submission: 6 PM | Evaluation: 7 PM"
+                />
+              </div>
+
+              <div className="form-group">
                 <label>Date *</label>
                 <input
                   type="date"
