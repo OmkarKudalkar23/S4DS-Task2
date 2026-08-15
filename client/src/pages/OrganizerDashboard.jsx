@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, updateHackathon, deleteHackathon } from "../services/api";
+import { getHackathons, createHackathon, updateHackathon, deleteHackathon } from "../services/api";
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
@@ -49,6 +49,20 @@ const OrganizerDashboard = () => {
     setIsModalOpen(true);
   };
 
+  const handleOpenCreateModal = () => {
+  setEditingHackathon(null);
+  setFormData({
+    title: "",
+    description: "",
+    date: "",
+    rules: "",
+    timeline: "",
+    location: "",
+    prizePool: ""
+  });
+  setIsModalOpen(true);
+};
+
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingHackathon(null);
@@ -60,16 +74,20 @@ const OrganizerDashboard = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!editingHackathon) return;
+  e.preventDefault();
 
-    try {
+  try {
+    if (editingHackathon) {
       await updateHackathon(editingHackathon.id, formData);
-      handleCloseModal();
-      fetchData();
-    } catch (err) {
-      alert("Error updating hackathon: " + (err.response?.data?.message || err.message));
+    } else {
+      await createHackathon(formData);
     }
+
+    handleCloseModal();
+    fetchData();
+  } catch (err) {
+    alert("Error saving hackathon: " + (err.response?.data?.message || err.message));
+  }
   };
 
   const handleDelete = async (id) => {
@@ -87,9 +105,24 @@ const OrganizerDashboard = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: "20px" }}>
-        <h2>Organizer Dashboard</h2>
-        <p className="text-muted">Manage existing hackathons (Edit details or Delete).</p>
+      <div
+        style={{
+          marginBottom: "20px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center"
+        }}
+      >
+        <div>
+          <h2>Organizer Dashboard</h2>
+          <p className="text-muted">
+            Manage existing hackathons (Edit details or Delete).
+          </p>
+        </div>
+
+        <button onClick={handleOpenCreateModal} className="btn btn-primary">
+          + Create Hackathon
+        </button>
       </div>
 
       {error && <div className="alert-error">{error}</div>}
@@ -139,10 +172,14 @@ const OrganizerDashboard = () => {
       </div>
 
       {/* Edit Modal */}
-      {isModalOpen && editingHackathon && (
+      {isModalOpen && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h3>Edit Hackathon #{editingHackathon.id}</h3>
+            <h3>
+              {editingHackathon
+                ? `Edit Hackathon #${editingHackathon.id}`
+                : "Create Hackathon"}
+            </h3>
             <form onSubmit={handleSubmit} style={{ marginTop: "15px" }}>
               <div className="form-group">
                 <label>Title *</label>
@@ -203,7 +240,7 @@ const OrganizerDashboard = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Save Changes
+                  {editingHackathon ? "Save Changes" : "Create Hackathon"}
                 </button>
               </div>
             </form>
