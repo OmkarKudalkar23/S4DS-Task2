@@ -50,6 +50,13 @@ const createSubmission = async (req, res) => {
 
     // Fallback to in-memory store
     const hackathonExists = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+
+    if (!hackathonExists) {
+      return res.status(404).json({
+        message: "Associated hackathon does not exist."
+      });
+    }
+
     if (new Date() > new Date(hackathonExists.submissionDeadline)) {
       return res.status(400).json({
         message: "Submission deadline has passed."
