@@ -50,7 +50,11 @@ const SubmitProject = () => {
           </div>
         </div>
       ) : (
-        <SubmissionForm hackathonId={id} onSubmitSuccess={() => setSubmitted(true)} />
+        <SubmissionForm
+          hackathonId={id}
+          deadline={hackathon ? hackathon.deadline || hackathon.date : null}
+          onSubmitSuccess={() => setSubmitted(true)}
+        />
       )}
     </div>
   );
