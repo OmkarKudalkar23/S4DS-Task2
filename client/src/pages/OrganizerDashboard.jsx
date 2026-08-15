@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, updateHackathon, deleteHackathon } from "../services/api";
+import { getHackathons, createHackathon, updateHackathon, deleteHackathon } from "../services/api";
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
@@ -17,6 +17,11 @@ const OrganizerDashboard = () => {
     timeline: "",
     location: "",
     prizePool: ""
+  });
+
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [createFormData, setCreateFormData] = useState({
+    title: "", description: "", date: "", rules: "", timeline: "", location: "", prizePool: ""
   });
 
   useEffect(() => {
@@ -52,6 +57,23 @@ const OrganizerDashboard = () => {
   const handleCloseModal = () => {
     setIsModalOpen(false);
     setEditingHackathon(null);
+  };
+
+  const handleCreateInputChange = (e) => {
+    const { name, value } = e.target;
+    setCreateFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleCreateSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await createHackathon(createFormData);
+      setIsCreateModalOpen(false);
+      setCreateFormData({ title: "", description: "", date: "", rules: "", timeline: "", location: "", prizePool: "" });
+      fetchData();
+    } catch (err) {
+      alert("Error creating hackathon: " + (err.response?.data?.message || err.message));
+    }
   };
 
   const handleInputChange = (e) => {
@@ -93,6 +115,10 @@ const OrganizerDashboard = () => {
       </div>
 
       {error && <div className="alert-error">{error}</div>}
+
+      <button onClick={() => setIsCreateModalOpen(true)} className="btn btn-primary" style={{ marginBottom: "15px" }}>
+        + Create Hackathon
+      </button>
 
       <div className="table-container">
         <table>
@@ -205,6 +231,45 @@ const OrganizerDashboard = () => {
                 <button type="submit" className="btn btn-primary">
                   Save Changes
                 </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+      {/* Create Modal */}
+      {isCreateModalOpen && (
+        <div className="modal-overlay">
+          <div className="modal-content">
+            <h3>Create New Hackathon</h3>
+            <form onSubmit={handleCreateSubmit} style={{ marginTop: "15px" }}>
+              <div className="form-group">
+                <label>Title *</label>
+                <input type="text" name="title" value={createFormData.title} onChange={handleCreateInputChange} required />
+              </div>
+
+              <div className="form-group">
+                <label>Description *</label>
+                <textarea name="description" value={createFormData.description} onChange={handleCreateInputChange} required />
+              </div>
+
+              <div className="form-group">
+                <label>Date *</label>
+                <input type="date" name="date" value={createFormData.date} onChange={handleCreateInputChange} required />
+              </div>
+
+              <div className="form-group">
+                <label>Location</label>
+                <input type="text" name="location" value={createFormData.location} onChange={handleCreateInputChange} placeholder="e.g. Online or Tech Hub" />
+              </div>
+
+              <div className="form-group">
+                <label>Prize Pool</label>
+                <input type="text" name="prizePool" value={createFormData.prizePool} onChange={handleCreateInputChange} placeholder="e.g. ₹50,000" />
+              </div>
+
+              <div className="btn-group" style={{ justifyContent: "flex-end", marginTop: "20px" }}>
+                <button type="button" onClick={() => setIsCreateModalOpen(false)} className="btn btn-secondary">Cancel</button>
+                <button type="submit" className="btn btn-primary">Create Hackathon</button>
               </div>
             </form>
           </div>

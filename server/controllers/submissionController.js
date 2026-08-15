@@ -23,6 +23,11 @@ const createSubmission = async (req, res) => {
         return res.status(404).json({ message: "Associated hackathon does not exist." });
       }
 
+      const deadline = new Date(`${hackathonExists.date}T23:59:59`);
+      if (new Date() > deadline) {
+        return res.status(403).json({ message: "Submission deadline has passed for this hackathon." });
+      }
+
       const totalCount = await SubmissionModel.countDocuments();
       const newSubmission = await SubmissionModel.create({
         id: totalCount + 1,
@@ -44,6 +49,12 @@ const createSubmission = async (req, res) => {
     const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
     if (!hackathonExists) {
       return res.status(404).json({ message: "Associated hackathon does not exist." });
+    }
+
+    const hackathonForDeadline = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    const deadline = new Date(`${hackathonForDeadline.date}T23:59:59`);
+    if (new Date() > deadline) {
+      return res.status(403).json({ message: "Submission deadline has passed for this hackathon." });
     }
 
     const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;
