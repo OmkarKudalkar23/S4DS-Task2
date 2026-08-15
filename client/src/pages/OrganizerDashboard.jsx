@@ -16,7 +16,8 @@ const OrganizerDashboard = () => {
     rules: "",
     timeline: "",
     location: "",
-    prizePool: ""
+    prizePool: "",
+    submissionDeadline: ""
   });
 
   useEffect(() => {
@@ -37,6 +38,7 @@ const OrganizerDashboard = () => {
 
   const handleOpenEditModal = (hackathon) => {
     setEditingHackathon(hackathon);
+    const deadlineVal = hackathon.submissionDeadline ? hackathon.submissionDeadline.slice(0, 16) : "";
     setFormData({
       title: hackathon.title || "",
       description: hackathon.description || "",
@@ -44,7 +46,8 @@ const OrganizerDashboard = () => {
       rules: hackathon.rules || "",
       timeline: hackathon.timeline || "",
       location: hackathon.location || "",
-      prizePool: hackathon.prizePool || ""
+      prizePool: hackathon.prizePool || "",
+      submissionDeadline: deadlineVal
     });
     setIsModalOpen(true);
   };
@@ -195,6 +198,16 @@ const OrganizerDashboard = () => {
                   value={formData.prizePool}
                   onChange={handleInputChange}
                   placeholder="e.g. ₹50,000"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Submission Deadline</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
+                  onChange={handleInputChange}
                 />
               </div>
 

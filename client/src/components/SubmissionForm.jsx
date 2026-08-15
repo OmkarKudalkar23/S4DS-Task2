@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { submitProject } from "../services/api";
 
-const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
+const SubmissionForm = ({ hackathonId, isClosed = false, onSubmitSuccess }) => {
   const [formData, setFormData] = useState({
     teamName: "",
     projectName: "",
@@ -20,6 +20,11 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (isClosed) {
+      setError("Submissions for this hackathon are closed.");
+      return;
+    }
 
     if (!formData.teamName || !formData.projectName || !formData.githubUrl || !formData.description) {
       setError("Please fill in all required fields.");
@@ -44,7 +49,12 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
 
   return (
     <form className="form-container" onSubmit={handleSubmit}>
-      {error && <div className="alert-error">{error}</div>}
+      {isClosed && (
+        <div className="alert-error" style={{ fontWeight: "bold", textAlign: "center" }}>
+          Submissions for this hackathon are closed.
+        </div>
+      )}
+      {error && !isClosed && <div className="alert-error">{error}</div>}
 
       <div className="form-group">
         <label htmlFor="teamName">Team Name *</label>
@@ -56,6 +66,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           onChange={handleChange}
           placeholder="e.g. Code Ninjas"
           required
+          disabled={isClosed}
         />
       </div>
 
@@ -69,6 +80,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           onChange={handleChange}
           placeholder="e.g. Smart Energy Dashboard"
           required
+          disabled={isClosed}
         />
       </div>
 
@@ -82,6 +94,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           onChange={handleChange}
           placeholder="https://github.com/username/project"
           required
+          disabled={isClosed}
         />
       </div>
 
@@ -94,6 +107,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.demoUrl}
           onChange={handleChange}
           placeholder="https://youtube.com/watch?v=..."
+          disabled={isClosed}
         />
       </div>
 
@@ -106,11 +120,12 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           onChange={handleChange}
           placeholder="Briefly describe what your project does and technologies used..."
           required
+          disabled={isClosed}
         />
       </div>
 
-      <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "Submitting..." : "Submit Project"}
+      <button type="submit" className="btn btn-primary" disabled={loading || isClosed} style={{ width: "100%" }}>
+        {isClosed ? "Submissions Closed" : loading ? "Submitting..." : "Submit Project"}
       </button>
     </form>
   );

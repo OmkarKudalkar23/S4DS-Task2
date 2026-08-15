@@ -55,6 +55,13 @@ const HackathonDetails = () => {
         <p>{hackathon.prizePool}</p>
       </div>
 
+      {hackathon.submissionDeadline && (
+        <div className="detail-section">
+          <h3>Submission Deadline</h3>
+          <p>{new Date(hackathon.submissionDeadline).toLocaleString()}</p>
+        </div>
+      )}
+
       <div className="detail-section">
         <h3>Venue</h3>
         <p>{hackathon.location}</p>
