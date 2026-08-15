@@ -1,0 +1,9 @@
+const now = new Date();
+const deadline = new Date(hackathon.deadline); // or hackathon.endDate
+
+if (now > deadline) {
+  return res.status(400).json({ 
+    success: false, 
+    message: "Submission deadline has passed. No further submissions are allowed." 
+  });
+}

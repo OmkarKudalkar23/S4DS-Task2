@@ -4,6 +4,20 @@ const SubmissionModel = require("../models/Submission");
 const HackathonModel = require("../models/Hackathon");
 const { getIsConnected } = require("../config/db");
 
+// Helper function to check if the submission deadline has passed
+const isDeadlinePassed = (hackathon) => {
+  if (!hackathon) return false;
+  // Checks deadline if available, or falls back to date
+  const deadlineValue = hackathon.deadline || hackathon.date;
+  if (!deadlineValue) return false;
+
+  const deadlineDate = new Date(deadlineValue);
+  // Ensure valid date parsing before comparison
+  if (isNaN(deadlineDate.getTime())) return false;
+
+  return new Date() > deadlineDate;
+};
+
 // Create a project submission
 const createSubmission = async (req, res) => {
   try {
@@ -21,6 +35,13 @@ const createSubmission = async (req, res) => {
       const hackathonExists = await HackathonModel.findOne({ id: parsedHackathonId });
       if (!hackathonExists) {
         return res.status(404).json({ message: "Associated hackathon does not exist." });
+      }
+
+      // Deadline validation check
+      if (isDeadlinePassed(hackathonExists)) {
+        return res.status(400).json({
+          message: "Submission deadline has passed. Submissions are no longer accepted."
+        });
       }
 
       const totalCount = await SubmissionModel.countDocuments();
@@ -41,9 +62,16 @@ const createSubmission = async (req, res) => {
     }
 
     // Fallback to in-memory store
-    const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
-    if (!hackathonExists) {
+    const hackathon = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    if (!hackathon) {
       return res.status(404).json({ message: "Associated hackathon does not exist." });
+    }
+
+    // Deadline validation check
+    if (isDeadlinePassed(hackathon)) {
+      return res.status(400).json({
+        message: "Submission deadline has passed. Submissions are no longer accepted."
+      });
     }
 
     const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;
