@@ -5,7 +5,7 @@ require("dotenv").config();
 const { connectDB } = require("./config/db");
 const hackathonRoutes = require("./routes/hackathonRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
-
+const deadlineRoutes = require("./routes/deadlineRoutes");
 const app = express();
 
 // Initialize MongoDB Connection (if MONGO_URI is set)
@@ -18,6 +18,7 @@ app.use(express.json());
 // Routes
 app.use("/api/hackathons", hackathonRoutes);
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/deadlines", deadlineRoutes);
 
 // Base route check
 app.get("/", (req, res) => {

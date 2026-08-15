@@ -105,10 +105,55 @@ const deleteHackathon = async (req, res) => {
     res.status(500).json({ message: "Server error while deleting hackathon." });
   }
 };
+// Create a new hackathon
+const createHackathon = async (req, res) => {
+  try {
+    const { title, description, date, location, prizePool, rules, timeline } = req.body;
 
+    if (!title || !description || !date) {
+      return res.status(400).json({ message: "Title, description, and date are required." });
+    }
+
+    if (getIsConnected()) {
+      const count = await HackathonModel.countDocuments();
+      const created = await HackathonModel.create({
+        id: count + 1,
+        title,
+        description,
+        date,
+        location: location || "Online",
+        prizePool: prizePool || "N/A",
+        rules: rules || "Standard hackathon rules apply.",
+        timeline: timeline || "TBD"
+      });
+      return res.status(201).json(created);
+    }
+
+    const newId = hackathonsInMemory.length > 0
+      ? Math.max(...hackathonsInMemory.map((h) => h.id)) + 1
+      : 1;
+
+    const newHackathon = {
+      id: newId,
+      title,
+      description,
+      date,
+      location: location || "Online",
+      prizePool: prizePool || "N/A",
+      rules: rules || "Standard hackathon rules apply.",
+      timeline: timeline || "TBD"
+    };
+
+    hackathonsInMemory.push(newHackathon);
+    res.status(201).json(newHackathon);
+  } catch (error) {
+    res.status(500).json({ message: "Server error while creating hackathon." });
+  }
+};
 module.exports = {
   getAllHackathons,
   getHackathonById,
+  createHackathon,
   updateHackathon,
   deleteHackathon
 };

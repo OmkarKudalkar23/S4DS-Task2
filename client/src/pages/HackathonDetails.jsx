@@ -34,7 +34,14 @@ const HackathonDetails = () => {
       <p className="text-muted" style={{ marginBottom: "20px" }}>
         📅 Date: {hackathon.date} | 📍 Venue: {hackathon.location} | 🏆 Prize Pool: {hackathon.prizePool}
       </p>
-
+    <div className="detail-section">
+      <h3>Submission Deadline</h3>
+      <p>
+        {hackathon.submissionDeadline
+         ? new Date(hackathon.submissionDeadline).toLocaleString()
+         : "Not set"}
+      </p>
+</div>
       <div className="detail-section">
         <h3>Description</h3>
         <p>{hackathon.description}</p>

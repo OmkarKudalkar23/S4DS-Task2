@@ -1,23 +1,33 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, updateHackathon, deleteHackathon } from "../services/api";
+import {
+  getHackathons,
+  createHackathon,
+  updateHackathon,
+  deleteHackathon,
+  updateDeadline
+} from "../services/api";
+
+const emptyForm = {
+  title: "",
+  description: "",
+  date: "",
+  submissionDeadline: "",
+  rules: "",
+  timeline: "",
+  location: "",
+  prizePool: ""
+};
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Edit Modal state
+  // Modal state
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingHackathon, setEditingHackathon] = useState(null);
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    date: "",
-    rules: "",
-    timeline: "",
-    location: "",
-    prizePool: ""
-  });
+  const [modalMode, setModalMode] = useState("edit");
+  const [formData, setFormData] = useState(emptyForm);
 
   useEffect(() => {
     fetchData();
@@ -35,12 +45,24 @@ const OrganizerDashboard = () => {
     }
   };
 
+  // <input type="datetime-local"> needs "YYYY-MM-DDTHH:mm"
+  const toInputValue = (value) => (value ? value.slice(0, 16) : "");
+
+  const handleOpenCreateModal = () => {
+    setModalMode("create");
+    setEditingHackathon(null);
+    setFormData(emptyForm);
+    setIsModalOpen(true);
+  };
+
   const handleOpenEditModal = (hackathon) => {
+    setModalMode("edit");
     setEditingHackathon(hackathon);
     setFormData({
       title: hackathon.title || "",
       description: hackathon.description || "",
       date: hackathon.date || "",
+      submissionDeadline: toInputValue(hackathon.submissionDeadline),
       rules: hackathon.rules || "",
       timeline: hackathon.timeline || "",
       location: hackathon.location || "",
@@ -61,14 +83,27 @@ const OrganizerDashboard = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!editingHackathon) return;
 
     try {
-      await updateHackathon(editingHackathon.id, formData);
+      let hackathonId;
+
+      if (modalMode === "create") {
+        const created = await createHackathon(formData);
+        hackathonId = created.id;
+      } else {
+        await updateHackathon(editingHackathon.id, formData);
+        hackathonId = editingHackathon.id;
+      }
+
+      // Deadline is managed by its own dedicated endpoint
+      if (formData.submissionDeadline) {
+        await updateDeadline(hackathonId, formData.submissionDeadline);
+      }
+
       handleCloseModal();
       fetchData();
     } catch (err) {
-      alert("Error updating hackathon: " + (err.response?.data?.message || err.message));
+      alert("Error saving hackathon: " + (err.response?.data?.message || err.message));
     }
   };
 
@@ -83,13 +118,34 @@ const OrganizerDashboard = () => {
     }
   };
 
+  const formatDeadline = (value) => {
+    if (!value) return <span className="text-muted">Not set</span>;
+    return new Date(value).toLocaleString();
+  };
+
   if (loading) return <div>Loading dashboard...</div>;
 
   return (
     <div>
-      <div style={{ marginBottom: "20px" }}>
-        <h2>Organizer Dashboard</h2>
-        <p className="text-muted">Manage existing hackathons (Edit details or Delete).</p>
+      <div
+        style={{
+          marginBottom: "20px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "flex-start",
+          gap: "16px",
+          flexWrap: "wrap"
+        }}
+      >
+        <div>
+          <h2>Organizer Dashboard</h2>
+          <p className="text-muted">
+            Manage existing hackathons (Create, Edit details, set Deadlines or Delete).
+          </p>
+        </div>
+        <button onClick={handleOpenCreateModal} className="btn btn-primary">
+          + Create Hackathon
+        </button>
       </div>
 
       {error && <div className="alert-error">{error}</div>}
@@ -101,6 +157,7 @@ const OrganizerDashboard = () => {
               <th>ID</th>
               <th>Title</th>
               <th>Date</th>
+              <th>Submission Deadline</th>
               <th>Location</th>
               <th>Actions</th>
             </tr>
@@ -108,7 +165,7 @@ const OrganizerDashboard = () => {
           <tbody>
             {hackathons.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center", color: "#64748b" }}>
+                <td colSpan="6" style={{ textAlign: "center", color: "#64748b" }}>
                   No hackathons found.
                 </td>
               </tr>
@@ -120,6 +177,7 @@ const OrganizerDashboard = () => {
                     <strong>{h.title}</strong>
                   </td>
                   <td>{h.date}</td>
+                  <td>{formatDeadline(h.submissionDeadline)}</td>
                   <td>{h.location}</td>
                   <td>
                     <div className="btn-group">
@@ -138,11 +196,15 @@ const OrganizerDashboard = () => {
         </table>
       </div>
 
-      {/* Edit Modal */}
-      {isModalOpen && editingHackathon && (
+      {/* Create / Edit Modal */}
+      {isModalOpen && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h3>Edit Hackathon #{editingHackathon.id}</h3>
+            <h3>
+              {modalMode === "create"
+                ? "Create New Hackathon"
+                : `Edit Hackathon #${editingHackathon?.id}`}
+            </h3>
             <form onSubmit={handleSubmit} style={{ marginTop: "15px" }}>
               <div className="form-group">
                 <label>Title *</label>
@@ -177,6 +239,19 @@ const OrganizerDashboard = () => {
               </div>
 
               <div className="form-group">
+                <label>Submission Deadline</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
+                  onChange={handleInputChange}
+                />
+                <small className="text-muted">
+                  Participants cannot submit projects after this time.
+                </small>
+              </div>
+
+              <div className="form-group">
                 <label>Location</label>
                 <input
                   type="text"
@@ -203,7 +278,7 @@ const OrganizerDashboard = () => {
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
-                  Save Changes
+                  {modalMode === "create" ? "Create Hackathon" : "Save Changes"}
                 </button>
               </div>
             </form>
