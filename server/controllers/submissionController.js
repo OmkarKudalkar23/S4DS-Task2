@@ -18,9 +18,19 @@ const createSubmission = async (req, res) => {
     const parsedHackathonId = parseInt(hackathonId, 10);
 
     if (getIsConnected()) {
-      const hackathonExists = await HackathonModel.findOne({ id: parsedHackathonId });
-      if (!hackathonExists) {
+      const hackathon = await HackathonModel.findOne({ id: parsedHackathonId });
+      if (!hackathon) {
         return res.status(404).json({ message: "Associated hackathon does not exist." });
+      }
+
+      // Check submission deadline
+      if (hackathon.submissionDeadline) {
+        const deadlineTime = new Date(hackathon.submissionDeadline).getTime();
+        if (!isNaN(deadlineTime) && Date.now() > deadlineTime) {
+          return res.status(400).json({
+            message: "Submissions for this hackathon are closed as the deadline has passed."
+          });
+        }
       }
 
       const totalCount = await SubmissionModel.countDocuments();
@@ -41,9 +51,19 @@ const createSubmission = async (req, res) => {
     }
 
     // Fallback to in-memory store
-    const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
-    if (!hackathonExists) {
+    const hackathon = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    if (!hackathon) {
       return res.status(404).json({ message: "Associated hackathon does not exist." });
+    }
+
+    // Check submission deadline
+    if (hackathon.submissionDeadline) {
+      const deadlineTime = new Date(hackathon.submissionDeadline).getTime();
+      if (!isNaN(deadlineTime) && Date.now() > deadlineTime) {
+        return res.status(400).json({
+          message: "Submissions for this hackathon are closed as the deadline has passed."
+        });
+      }
     }
 
     const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;
@@ -83,6 +103,30 @@ const getAllSubmissions = async (req, res) => {
   }
 };
 
+// Read single submission by ID
+const getSubmissionById = async (req, res) => {
+  try {
+    const submissionId = parseInt(req.params.id, 10);
+
+    if (getIsConnected()) {
+      const dbSubmission = await SubmissionModel.findOne({ id: submissionId });
+      if (!dbSubmission) {
+        return res.status(404).json({ message: "Submission not found." });
+      }
+      return res.status(200).json(dbSubmission);
+    }
+
+    const submission = submissionsInMemory.find((s) => s.id === submissionId);
+    if (!submission) {
+      return res.status(404).json({ message: "Submission not found." });
+    }
+
+    res.status(200).json(submission);
+  } catch (error) {
+    res.status(500).json({ message: "Server error while fetching submission." });
+  }
+};
+
 // Read submissions belonging to a specific hackathon
 const getSubmissionsByHackathon = async (req, res) => {
   try {
@@ -103,5 +147,6 @@ const getSubmissionsByHackathon = async (req, res) => {
 module.exports = {
   createSubmission,
   getAllSubmissions,
+  getSubmissionById,
   getSubmissionsByHackathon
 };

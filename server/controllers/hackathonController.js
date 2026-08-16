@@ -41,16 +41,76 @@ const getHackathonById = async (req, res) => {
   }
 };
 
+// Create a new hackathon
+const createHackathon = async (req, res) => {
+  try {
+    const { title, description, rules, timeline, date, location, prizePool, submissionDeadline } = req.body;
+
+    if (!title || !description || !date) {
+      return res.status(400).json({ message: "Title, description, and date are required fields." });
+    }
+
+    if (getIsConnected()) {
+      const lastHackathon = await HackathonModel.findOne().sort({ id: -1 });
+      const newId = lastHackathon ? lastHackathon.id + 1 : 1;
+
+      const newHackathon = await HackathonModel.create({
+        id: newId,
+        title,
+        description,
+        rules: rules || "Standard hackathon rules apply.",
+        timeline: timeline || "TBD",
+        date,
+        location: location || "Online",
+        prizePool: prizePool || "N/A",
+        submissionDeadline: submissionDeadline || null
+      });
+
+      return res.status(201).json(newHackathon);
+    }
+
+    // Fallback to in-memory data
+    const newId = hackathonsInMemory.length > 0 ? Math.max(...hackathonsInMemory.map((h) => h.id)) + 1 : 1;
+
+    const newHackathon = {
+      id: newId,
+      title,
+      description,
+      rules: rules || "Standard hackathon rules apply.",
+      timeline: timeline || "TBD",
+      date,
+      location: location || "Online",
+      prizePool: prizePool || "N/A",
+      submissionDeadline: submissionDeadline || null
+    };
+
+    hackathonsInMemory.push(newHackathon);
+    res.status(201).json(newHackathon);
+  } catch (error) {
+    res.status(500).json({ message: "Server error while creating hackathon." });
+  }
+};
+
 // Update an existing hackathon
 const updateHackathon = async (req, res) => {
   try {
     const hackathonId = parseInt(req.params.id, 10);
-    const { title, description, rules, timeline, date, location, prizePool } = req.body;
+    const { title, description, rules, timeline, date, location, prizePool, submissionDeadline } = req.body;
 
     if (getIsConnected()) {
+      const updateData = {};
+      if (title !== undefined) updateData.title = title;
+      if (description !== undefined) updateData.description = description;
+      if (rules !== undefined) updateData.rules = rules;
+      if (timeline !== undefined) updateData.timeline = timeline;
+      if (date !== undefined) updateData.date = date;
+      if (location !== undefined) updateData.location = location;
+      if (prizePool !== undefined) updateData.prizePool = prizePool;
+      if (submissionDeadline !== undefined) updateData.submissionDeadline = submissionDeadline;
+
       const updatedHackathon = await HackathonModel.findOneAndUpdate(
         { id: hackathonId },
-        { $set: { title, description, rules, timeline, date, location, prizePool } },
+        { $set: updateData },
         { new: true }
       );
 
@@ -73,6 +133,7 @@ const updateHackathon = async (req, res) => {
     if (date !== undefined) hackathonsInMemory[hackathonIndex].date = date;
     if (location !== undefined) hackathonsInMemory[hackathonIndex].location = location;
     if (prizePool !== undefined) hackathonsInMemory[hackathonIndex].prizePool = prizePool;
+    if (submissionDeadline !== undefined) hackathonsInMemory[hackathonIndex].submissionDeadline = submissionDeadline;
 
     res.status(200).json(hackathonsInMemory[hackathonIndex]);
   } catch (error) {
@@ -109,6 +170,7 @@ const deleteHackathon = async (req, res) => {
 module.exports = {
   getAllHackathons,
   getHackathonById,
+  createHackathon,
   updateHackathon,
   deleteHackathon
 };

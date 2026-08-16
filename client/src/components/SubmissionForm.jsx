@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { submitProject } from "../services/api";
 
-const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
+const SubmissionForm = ({ hackathonId, hackathonDeadline, onSubmitSuccess }) => {
   const [formData, setFormData] = useState({
     teamName: "",
     projectName: "",
@@ -12,6 +12,10 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const isExpired = hackathonDeadline
+    ? new Date().getTime() > new Date(hackathonDeadline).getTime()
+    : false;
+
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -20,6 +24,11 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (isExpired) {
+      setError("Submissions for this hackathon are closed as the deadline has passed.");
+      return;
+    }
 
     if (!formData.teamName || !formData.projectName || !formData.githubUrl || !formData.description) {
       setError("Please fill in all required fields.");
@@ -44,7 +53,13 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
 
   return (
     <form className="form-container" onSubmit={handleSubmit}>
-      {error && <div className="alert-error">{error}</div>}
+      {isExpired && (
+        <div className="alert-error" style={{ fontWeight: "bold" }}>
+          ⛔ Submissions for this hackathon are closed as the deadline has passed.
+        </div>
+      )}
+
+      {error && !isExpired && <div className="alert-error">{error}</div>}
 
       <div className="form-group">
         <label htmlFor="teamName">Team Name *</label>
@@ -55,6 +70,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.teamName}
           onChange={handleChange}
           placeholder="e.g. Code Ninjas"
+          disabled={isExpired}
           required
         />
       </div>
@@ -68,6 +84,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.projectName}
           onChange={handleChange}
           placeholder="e.g. Smart Energy Dashboard"
+          disabled={isExpired}
           required
         />
       </div>
@@ -81,6 +98,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.githubUrl}
           onChange={handleChange}
           placeholder="https://github.com/username/project"
+          disabled={isExpired}
           required
         />
       </div>
@@ -94,6 +112,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.demoUrl}
           onChange={handleChange}
           placeholder="https://youtube.com/watch?v=..."
+          disabled={isExpired}
         />
       </div>
 
@@ -105,12 +124,13 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.description}
           onChange={handleChange}
           placeholder="Briefly describe what your project does and technologies used..."
+          disabled={isExpired}
           required
         />
       </div>
 
-      <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "Submitting..." : "Submit Project"}
+      <button type="submit" className={isExpired ? "btn btn-secondary" : "btn btn-primary"} disabled={loading || isExpired} style={{ width: "100%" }}>
+        {isExpired ? "Submissions Closed" : loading ? "Submitting..." : "Submit Project"}
       </button>
     </form>
   );

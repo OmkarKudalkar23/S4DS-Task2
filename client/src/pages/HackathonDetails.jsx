@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { getHackathonById } from "../services/api";
+import CountdownTimer from "../components/CountdownTimer";
 
 const HackathonDetails = () => {
   const { id } = useParams();
@@ -28,12 +29,19 @@ const HackathonDetails = () => {
   if (error) return <div className="alert-error">{error}</div>;
   if (!hackathon) return <div>Hackathon not found.</div>;
 
+  const isExpired = hackathon.submissionDeadline
+    ? new Date().getTime() > new Date(hackathon.submissionDeadline).getTime()
+    : false;
+
   return (
     <div className="detail-container">
       <h1 style={{ marginBottom: "10px" }}>{hackathon.title}</h1>
       <p className="text-muted" style={{ marginBottom: "20px" }}>
         📅 Date: {hackathon.date} | 📍 Venue: {hackathon.location} | 🏆 Prize Pool: {hackathon.prizePool}
       </p>
+
+      {/* Submission Deadline Countdown Block */}
+      <CountdownTimer deadline={hackathon.submissionDeadline} />
 
       <div className="detail-section">
         <h3>Description</h3>
@@ -61,9 +69,21 @@ const HackathonDetails = () => {
       </div>
 
       <div style={{ marginTop: "30px", borderTop: "1px solid #e2e8f0", paddingTop: "20px" }}>
-        <Link to={`/submit/${hackathon.id}`} className="btn btn-primary" style={{ fontSize: "1rem", padding: "10px 20px" }}>
-          Submit Project
-        </Link>
+        {isExpired ? (
+          <div>
+            <div className="alert-error" style={{ display: "inline-block", marginBottom: "15px" }}>
+              ⛔ Submissions for this hackathon are closed as the deadline has passed.
+            </div>
+            <br />
+            <button className="btn btn-secondary" disabled style={{ fontSize: "1rem", padding: "10px 20px" }}>
+              Submissions Closed
+            </button>
+          </div>
+        ) : (
+          <Link to={`/submit/${hackathon.id}`} className="btn btn-primary" style={{ fontSize: "1rem", padding: "10px 20px" }}>
+            Submit Project
+          </Link>
+        )}
       </div>
     </div>
   );
