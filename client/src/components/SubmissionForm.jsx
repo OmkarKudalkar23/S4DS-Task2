@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { submitProject } from "../services/api";
 
-const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
+const SubmissionForm = ({ hackathonId, onSubmitSuccess, isClosed }) => {
   const [formData, setFormData] = useState({
     teamName: "",
     projectName: "",
@@ -20,6 +20,11 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+
+    if (isClosed) {
+      setError("Submissions Closed. The submission deadline has passed.");
+      return;
+    }
 
     if (!formData.teamName || !formData.projectName || !formData.githubUrl || !formData.description) {
       setError("Please fill in all required fields.");
@@ -55,6 +60,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.teamName}
           onChange={handleChange}
           placeholder="e.g. Code Ninjas"
+          disabled={isClosed || loading}
           required
         />
       </div>
@@ -68,6 +74,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.projectName}
           onChange={handleChange}
           placeholder="e.g. Smart Energy Dashboard"
+          disabled={isClosed || loading}
           required
         />
       </div>
@@ -81,6 +88,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.githubUrl}
           onChange={handleChange}
           placeholder="https://github.com/username/project"
+          disabled={isClosed || loading}
           required
         />
       </div>
@@ -94,6 +102,7 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.demoUrl}
           onChange={handleChange}
           placeholder="https://youtube.com/watch?v=..."
+          disabled={isClosed || loading}
         />
       </div>
 
@@ -105,12 +114,13 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
           value={formData.description}
           onChange={handleChange}
           placeholder="Briefly describe what your project does and technologies used..."
+          disabled={isClosed || loading}
           required
         />
       </div>
 
-      <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "Submitting..." : "Submit Project"}
+      <button type="submit" className="btn btn-primary" disabled={isClosed || loading} style={{ width: "100%" }}>
+        {isClosed ? "Submissions Closed" : loading ? "Submitting..." : "Submit Project"}
       </button>
     </form>
   );

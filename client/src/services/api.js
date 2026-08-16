@@ -20,6 +20,12 @@ export const updateHackathon = async (id, hackathonData) => {
   return response.data;
 };
 
+// Update submission deadline for a hackathon
+export const updateHackathonDeadline = async (id, deadline) => {
+  const response = await axios.put(`${API_BASE_URL}/hackathons/${id}/deadline`, { deadline });
+  return response.data;
+};
+
 // Delete hackathon
 export const deleteHackathon = async (id) => {
   const response = await axios.delete(`${API_BASE_URL}/hackathons/${id}`);
