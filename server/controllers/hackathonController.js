@@ -45,12 +45,22 @@ const getHackathonById = async (req, res) => {
 const updateHackathon = async (req, res) => {
   try {
     const hackathonId = parseInt(req.params.id, 10);
-    const { title, description, rules, timeline, date, location, prizePool } = req.body;
+    const { title, description, rules, timeline, date, location, prizePool, deadline } = req.body;
 
     if (getIsConnected()) {
+      const updateData = {};
+      if (title !== undefined) updateData.title = title;
+      if (description !== undefined) updateData.description = description;
+      if (rules !== undefined) updateData.rules = rules;
+      if (timeline !== undefined) updateData.timeline = timeline;
+      if (date !== undefined) updateData.date = date;
+      if (location !== undefined) updateData.location = location;
+      if (prizePool !== undefined) updateData.prizePool = prizePool;
+      if (deadline !== undefined) updateData.deadline = deadline;
+
       const updatedHackathon = await HackathonModel.findOneAndUpdate(
         { id: hackathonId },
-        { $set: { title, description, rules, timeline, date, location, prizePool } },
+        { $set: updateData },
         { new: true }
       );
 
@@ -73,6 +83,7 @@ const updateHackathon = async (req, res) => {
     if (date !== undefined) hackathonsInMemory[hackathonIndex].date = date;
     if (location !== undefined) hackathonsInMemory[hackathonIndex].location = location;
     if (prizePool !== undefined) hackathonsInMemory[hackathonIndex].prizePool = prizePool;
+    if (deadline !== undefined) hackathonsInMemory[hackathonIndex].deadline = deadline;
 
     res.status(200).json(hackathonsInMemory[hackathonIndex]);
   } catch (error) {

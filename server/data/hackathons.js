@@ -8,7 +8,8 @@ const hackathons = [
     timeline: "Opening Ceremony: 09:00 AM | Hacking Begins: 10:00 AM | Mentorship: 02:00 PM | Submissions Close: 08:00 PM",
     date: "2026-09-15",
     location: "Online",
-    prizePool: "₹1,00,000"
+    prizePool: "₹1,00,000",
+    deadline: "2026-09-15T23:59:59.000Z"
   },
   {
     id: 2,
@@ -18,7 +19,8 @@ const hackathons = [
     timeline: "Keynote & Problem Statements: 10:00 AM | Code Freeze: 06:00 PM | Demos & Judging: 07:00 PM",
     date: "2026-10-01",
     location: "Tech Park Auditorium, Bengaluru",
-    prizePool: "₹75,000"
+    prizePool: "₹75,000",
+    deadline: "2026-10-01T23:59:59.000Z"
   },
   {
     id: 3,
@@ -28,7 +30,8 @@ const hackathons = [
     timeline: "Kickoff Stream: 11:00 AM | Hacking Window: 24 Hours | Final Pitch Presentation: Next Day 12:00 PM",
     date: "2026-10-20",
     location: "Hybrid (Delhi Campus & Online)",
-    prizePool: "₹50,000"
+    prizePool: "₹50,000",
+    deadline: "2026-08-01T12:00:00.000Z"
   },
   {
     id: 4,
@@ -38,7 +41,8 @@ const hackathons = [
     timeline: "Orientation: 09:30 AM | Building Phase: 10:30 AM - 05:00 PM | Winner Announcement: 06:30 PM",
     date: "2026-11-05",
     location: "Online",
-    prizePool: "₹80,000"
+    prizePool: "₹80,000",
+    deadline: "2026-11-05T23:59:59.000Z"
   },
   {
     id: 5,
