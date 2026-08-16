@@ -3,6 +3,7 @@ const router = express.Router();
 const {
   getAllHackathons,
   getHackathonById,
+  createHackathon,
   updateHackathon,
   deleteHackathon
 } = require("../controllers/hackathonController");
@@ -10,6 +11,7 @@ const {
 // Hackathon routes
 router.get("/", getAllHackathons);
 router.get("/:id", getHackathonById);
+router.post("/", createHackathon);
 router.put("/:id", updateHackathon);
 router.delete("/:id", deleteHackathon);
 

@@ -1,10 +1,14 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import CountdownTimer from "./CountdownTimer";
 
 const HackathonCard = ({ hackathon }) => {
   return (
     <div className="card">
       <div>
+        <div style={{ marginBottom: "10px" }}>
+          <CountdownTimer deadline={hackathon.submissionDeadline} compact={true} />
+        </div>
         <h3 className="card-title">{hackathon.title}</h3>
         <p className="card-description">{hackathon.description}</p>
         <p className="card-meta">

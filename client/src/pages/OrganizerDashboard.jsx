@@ -1,23 +1,29 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, updateHackathon, deleteHackathon } from "../services/api";
+import { getHackathons, createHackathon, updateHackathon, deleteHackathon } from "../services/api";
+import CountdownTimer from "../components/CountdownTimer";
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Edit Modal state
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  // Modal states
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingHackathon, setEditingHackathon] = useState(null);
-  const [formData, setFormData] = useState({
+
+  const initialFormState = {
     title: "",
     description: "",
     date: "",
     rules: "",
     timeline: "",
     location: "",
-    prizePool: ""
-  });
+    prizePool: "",
+    submissionDeadline: ""
+  };
+
+  const [formData, setFormData] = useState(initialFormState);
 
   useEffect(() => {
     fetchData();
@@ -35,6 +41,27 @@ const OrganizerDashboard = () => {
     }
   };
 
+  const formatDeadlineForInput = (deadline) => {
+    if (!deadline) return "";
+    try {
+      const d = new Date(deadline);
+      if (isNaN(d.getTime())) return "";
+      const year = d.getFullYear();
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      const hours = String(d.getHours()).padStart(2, "0");
+      const minutes = String(d.getMinutes()).padStart(2, "0");
+      return `${year}-${month}-${day}T${hours}:${minutes}`;
+    } catch (e) {
+      return "";
+    }
+  };
+
+  const handleOpenCreateModal = () => {
+    setFormData(initialFormState);
+    setIsCreateModalOpen(true);
+  };
+
   const handleOpenEditModal = (hackathon) => {
     setEditingHackathon(hackathon);
     setFormData({
@@ -44,14 +71,17 @@ const OrganizerDashboard = () => {
       rules: hackathon.rules || "",
       timeline: hackathon.timeline || "",
       location: hackathon.location || "",
-      prizePool: hackathon.prizePool || ""
+      prizePool: hackathon.prizePool || "",
+      submissionDeadline: formatDeadlineForInput(hackathon.submissionDeadline)
     });
-    setIsModalOpen(true);
+    setIsEditModalOpen(true);
   };
 
-  const handleCloseModal = () => {
-    setIsModalOpen(false);
+  const handleCloseModals = () => {
+    setIsEditModalOpen(false);
+    setIsCreateModalOpen(false);
     setEditingHackathon(null);
+    setFormData(initialFormState);
   };
 
   const handleInputChange = (e) => {
@@ -59,13 +89,24 @@ const OrganizerDashboard = () => {
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
+  const handleCreateSubmit = async (e) => {
+    e.preventDefault();
+    try {
+      await createHackathon(formData);
+      handleCloseModals();
+      fetchData();
+    } catch (err) {
+      alert("Error creating hackathon: " + (err.response?.data?.message || err.message));
+    }
+  };
+
+  const handleEditSubmit = async (e) => {
     e.preventDefault();
     if (!editingHackathon) return;
 
     try {
       await updateHackathon(editingHackathon.id, formData);
-      handleCloseModal();
+      handleCloseModals();
       fetchData();
     } catch (err) {
       alert("Error updating hackathon: " + (err.response?.data?.message || err.message));
@@ -87,9 +128,14 @@ const OrganizerDashboard = () => {
 
   return (
     <div>
-      <div style={{ marginBottom: "20px" }}>
-        <h2>Organizer Dashboard</h2>
-        <p className="text-muted">Manage existing hackathons (Edit details or Delete).</p>
+      <div className="header-actions">
+        <div>
+          <h2>Organizer Dashboard</h2>
+          <p className="text-muted">Manage existing hackathons or create a new one.</p>
+        </div>
+        <button onClick={handleOpenCreateModal} className="btn btn-success" style={{ fontSize: "0.95rem", padding: "10px 18px" }}>
+          + Create Hackathon
+        </button>
       </div>
 
       {error && <div className="alert-error">{error}</div>}
@@ -101,14 +147,15 @@ const OrganizerDashboard = () => {
               <th>ID</th>
               <th>Title</th>
               <th>Date</th>
-              <th>Location</th>
+              <th>Submission Deadline</th>
+              <th>Status</th>
               <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {hackathons.length === 0 ? (
               <tr>
-                <td colSpan="5" style={{ textAlign: "center", color: "#64748b" }}>
+                <td colSpan="6" style={{ textAlign: "center", color: "#64748b" }}>
                   No hackathons found.
                 </td>
               </tr>
@@ -118,9 +165,17 @@ const OrganizerDashboard = () => {
                   <td>#{h.id}</td>
                   <td>
                     <strong>{h.title}</strong>
+                    <div style={{ fontSize: "0.8rem", color: "#64748b" }}>{h.location} | {h.prizePool}</div>
                   </td>
                   <td>{h.date}</td>
-                  <td>{h.location}</td>
+                  <td>
+                    {h.submissionDeadline
+                      ? new Date(h.submissionDeadline).toLocaleString()
+                      : "Not set"}
+                  </td>
+                  <td>
+                    <CountdownTimer deadline={h.submissionDeadline} compact={true} />
+                  </td>
                   <td>
                     <div className="btn-group">
                       <button onClick={() => handleOpenEditModal(h)} className="btn btn-secondary">
@@ -138,12 +193,119 @@ const OrganizerDashboard = () => {
         </table>
       </div>
 
-      {/* Edit Modal */}
-      {isModalOpen && editingHackathon && (
+      {/* Create Modal */}
+      {isCreateModalOpen && (
         <div className="modal-overlay">
-          <div className="modal-content">
+          <div className="modal-content" style={{ maxWidth: "600px" }}>
+            <h3>+ Create New Hackathon</h3>
+            <form onSubmit={handleCreateSubmit} style={{ marginTop: "15px" }}>
+              <div className="form-group">
+                <label>Title *</label>
+                <input
+                  type="text"
+                  name="title"
+                  value={formData.title}
+                  onChange={handleInputChange}
+                  placeholder="e.g. AI & ML Global Challenge 2026"
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Description *</label>
+                <textarea
+                  name="description"
+                  value={formData.description}
+                  onChange={handleInputChange}
+                  placeholder="Describe the hackathon objectives and domain..."
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Event Date *</label>
+                <input
+                  type="date"
+                  name="date"
+                  value={formData.date}
+                  onChange={handleInputChange}
+                  required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Submission Deadline</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
+                  onChange={handleInputChange}
+                />
+                <small className="text-muted">Specify the exact date & time when submissions close.</small>
+              </div>
+
+              <div className="form-group">
+                <label>Rules</label>
+                <textarea
+                  name="rules"
+                  value={formData.rules}
+                  onChange={handleInputChange}
+                  placeholder="1. Teams up to 4 members. 2. Original code only."
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Timeline</label>
+                <input
+                  type="text"
+                  name="timeline"
+                  value={formData.timeline}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Kickoff: 9 AM | Code Freeze: 6 PM"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Location</label>
+                <input
+                  type="text"
+                  name="location"
+                  value={formData.location}
+                  onChange={handleInputChange}
+                  placeholder="e.g. Online or Bengaluru Tech Park"
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Prize Pool</label>
+                <input
+                  type="text"
+                  name="prizePool"
+                  value={formData.prizePool}
+                  onChange={handleInputChange}
+                  placeholder="e.g. ₹1,00,000"
+                />
+              </div>
+
+              <div className="btn-group" style={{ justifyContent: "flex-end", marginTop: "20px" }}>
+                <button type="button" onClick={handleCloseModals} className="btn btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-success">
+                  Create Hackathon
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Modal */}
+      {isEditModalOpen && editingHackathon && (
+        <div className="modal-overlay">
+          <div className="modal-content" style={{ maxWidth: "600px" }}>
             <h3>Edit Hackathon #{editingHackathon.id}</h3>
-            <form onSubmit={handleSubmit} style={{ marginTop: "15px" }}>
+            <form onSubmit={handleEditSubmit} style={{ marginTop: "15px" }}>
               <div className="form-group">
                 <label>Title *</label>
                 <input
@@ -166,13 +328,43 @@ const OrganizerDashboard = () => {
               </div>
 
               <div className="form-group">
-                <label>Date *</label>
+                <label>Event Date *</label>
                 <input
                   type="date"
                   name="date"
                   value={formData.date}
                   onChange={handleInputChange}
                   required
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Submission Deadline</label>
+                <input
+                  type="datetime-local"
+                  name="submissionDeadline"
+                  value={formData.submissionDeadline}
+                  onChange={handleInputChange}
+                />
+                <small className="text-muted">Update the submission deadline timestamp.</small>
+              </div>
+
+              <div className="form-group">
+                <label>Rules</label>
+                <textarea
+                  name="rules"
+                  value={formData.rules}
+                  onChange={handleInputChange}
+                />
+              </div>
+
+              <div className="form-group">
+                <label>Timeline</label>
+                <input
+                  type="text"
+                  name="timeline"
+                  value={formData.timeline}
+                  onChange={handleInputChange}
                 />
               </div>
 
@@ -199,7 +391,7 @@ const OrganizerDashboard = () => {
               </div>
 
               <div className="btn-group" style={{ justifyContent: "flex-end", marginTop: "20px" }}>
-                <button type="button" onClick={handleCloseModal} className="btn btn-secondary">
+                <button type="button" onClick={handleCloseModals} className="btn btn-secondary">
                   Cancel
                 </button>
                 <button type="submit" className="btn btn-primary">
