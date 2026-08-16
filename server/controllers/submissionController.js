@@ -17,6 +17,20 @@ const createSubmission = async (req, res) => {
 
     const parsedHackathonId = parseInt(hackathonId, 10);
 
+    const hackathon = hackathonsInMemory.find(
+      (h) => h.id === parsedHackathonId
+    );
+
+    if (hackathon) {
+      const deadline = new Date(`${hackathon.date}T23:59:59`);
+
+      if (new Date() > deadline) {
+        return res.status(400).json({
+          message: "Submission deadline has passed."
+        });
+      }
+    }
+
     if (getIsConnected()) {
       const hackathonExists = await HackathonModel.findOne({ id: parsedHackathonId });
       if (!hackathonExists) {
