@@ -5,6 +5,7 @@ require("dotenv").config();
 const { connectDB } = require("./config/db");
 const hackathonRoutes = require("./routes/hackathonRoutes");
 const submissionRoutes = require("./routes/submissionRoutes");
+const deadlineRoutes = require("./routes/deadlineRoutes");
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use(express.json());
 // Routes
 app.use("/api/hackathons", hackathonRoutes);
 app.use("/api/submissions", submissionRoutes);
+app.use("/api/deadline", deadlineRoutes);
 
 // Base route check
 app.get("/", (req, res) => {

@@ -43,3 +43,15 @@ export const getSubmissionsByHackathon = async (hackathonId) => {
   const response = await axios.get(`${API_BASE_URL}/submissions/${hackathonId}`);
   return response.data;
 };
+
+// Fetch deadline
+export const getDeadline = async () => {
+  const response = await axios.get(`${API_BASE_URL}/deadline`);
+  return response.data;
+};
+
+// Update deadline
+export const updateDeadline = async (newDeadline) => {
+  const response = await axios.put(`${API_BASE_URL}/deadline`, { newDeadline });
+  return response.data;
+};
