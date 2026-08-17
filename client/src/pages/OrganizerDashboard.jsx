@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { getHackathons, updateHackathon, deleteHackathon } from "../services/api";
+import { getHackathons, updateHackathon, deleteHackathon, getDeadline, updateDeadline } from "../services/api";
 
 const OrganizerDashboard = () => {
   const [hackathons, setHackathons] = useState([]);
@@ -19,6 +19,10 @@ const OrganizerDashboard = () => {
     prizePool: ""
   });
 
+  const [currentDeadline, setCurrentDeadline] = useState('');
+  const [newDeadlineInput, setNewDeadlineInput] = useState('');
+  const [deadlineMessage, setDeadlineMessage] = useState('');
+
   useEffect(() => {
     fetchData();
   }, []);
@@ -28,10 +32,36 @@ const OrganizerDashboard = () => {
       setLoading(true);
       const data = await getHackathons();
       setHackathons(data);
+
+      try {
+        const deadlineData = await getDeadline();
+        if (deadlineData && deadlineData.deadline) {
+          setCurrentDeadline(deadlineData.deadline);
+          // format correctly for datetime-local
+          setNewDeadlineInput(new Date(deadlineData.deadline).toISOString().slice(0, 16));
+        }
+      } catch (dlError) {
+        console.error("Error fetching deadline:", dlError);
+      }
+
       setLoading(false);
     } catch (err) {
       setError("Failed to fetch hackathons.");
       setLoading(false);
+    }
+  };
+
+  const handleUpdateDeadline = async (e) => {
+    e.preventDefault();
+    try {
+      const isoDate = new Date(newDeadlineInput).toISOString();
+      const response = await updateDeadline(isoDate);
+      setCurrentDeadline(response.deadline);
+      setDeadlineMessage('Deadline updated successfully!');
+      setTimeout(() => setDeadlineMessage(''), 3000);
+    } catch (error) {
+      setDeadlineMessage('Failed to update deadline.');
+      setTimeout(() => setDeadlineMessage(''), 3000);
     }
   };
 
@@ -91,6 +121,22 @@ const OrganizerDashboard = () => {
         <h2>Organizer Dashboard</h2>
         <p className="text-muted">Manage existing hackathons (Edit details or Delete).</p>
       </div>
+
+      <section style={{ marginBottom: "30px", padding: "15px", backgroundColor: "#f8fafc", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
+        <h3>Global Submission Deadline</h3>
+        <p style={{ marginBottom: "10px" }}>Current Deadline: <strong>{currentDeadline ? new Date(currentDeadline).toLocaleString() : 'Not set'}</strong></p>
+        <form onSubmit={handleUpdateDeadline} style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+          <input 
+            type="datetime-local" 
+            value={newDeadlineInput}
+            onChange={(e) => setNewDeadlineInput(e.target.value)}
+            required
+            style={{ padding: "8px", borderRadius: "4px", border: "1px solid #cbd5e1" }}
+          />
+          <button type="submit" className="btn btn-primary">Update Deadline</button>
+        </form>
+        {deadlineMessage && <p style={{ marginTop: "10px", color: deadlineMessage.includes('successfully') ? 'green' : 'red' }}>{deadlineMessage}</p>}
+      </section>
 
       {error && <div className="alert-error">{error}</div>}
 
