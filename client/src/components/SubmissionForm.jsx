@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { submitProject } from "../services/api";
+import React, { useState, useEffect } from "react";
+import { submitProject, getDeadline } from "../services/api";
 
 const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   const [formData, setFormData] = useState({
@@ -11,7 +11,27 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
   });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [isPastDeadline, setIsPastDeadline] = useState(false);
+  const [deadlineMessage, setDeadlineMessage] = useState("");
 
+  useEffect(() => {
+    const fetchDeadlineStatus = async () => {
+      try {
+        const data = await getDeadline();
+        if (data && data.deadline) {
+          const deadlineTime = new Date(data.deadline).getTime();
+          const currentTime = new Date().getTime();
+          if (currentTime > deadlineTime) {
+            setIsPastDeadline(true);
+            setDeadlineMessage("The submission deadline for this hackathon has passed.");
+          }
+        }
+      } catch (err) {
+        console.error("Error fetching deadline status:", err);
+      }
+    };
+    fetchDeadlineStatus();
+  }, []);
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
@@ -44,7 +64,13 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
 
   return (
     <form className="form-container" onSubmit={handleSubmit}>
-      {error && <div className="alert-error">{error}</div>}
+      {isPastDeadline && (
+        <div className="alert-error" style={{ marginBottom: "20px", fontWeight: "bold" }}>
+          {deadlineMessage}
+        </div>
+      )}
+      
+      {error && !isPastDeadline && <div className="alert-error">{error}</div>}
 
       <div className="form-group">
         <label htmlFor="teamName">Team Name *</label>
@@ -109,8 +135,13 @@ const SubmissionForm = ({ hackathonId, onSubmitSuccess }) => {
         />
       </div>
 
-      <button type="submit" className="btn btn-primary" disabled={loading} style={{ width: "100%" }}>
-        {loading ? "Submitting..." : "Submit Project"}
+      <button 
+        type="submit" 
+        className="btn btn-primary" 
+        disabled={loading || isPastDeadline} 
+        style={{ width: "100%", opacity: isPastDeadline ? 0.5 : 1, cursor: isPastDeadline ? 'not-allowed' : 'pointer' }}
+      >
+        {loading ? "Submitting..." : isPastDeadline ? "Submissions Closed" : "Submit Project"}
       </button>
     </form>
   );
