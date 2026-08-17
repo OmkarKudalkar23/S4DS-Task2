@@ -8,7 +8,8 @@ const hackathons = [
     timeline: "Opening Ceremony: 09:00 AM | Hacking Begins: 10:00 AM | Mentorship: 02:00 PM | Submissions Close: 08:00 PM",
     date: "2026-09-15",
     location: "Online",
-    prizePool: "₹1,00,000"
+    prizePool: "₹1,00,000",
+    submissionDeadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
   },
   {
     id: 2,

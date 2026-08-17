@@ -17,12 +17,31 @@ const createSubmission = async (req, res) => {
 
     const parsedHackathonId = parseInt(hackathonId, 10);
 
+    let currentHackathon;
     if (getIsConnected()) {
-      const hackathonExists = await HackathonModel.findOne({ id: parsedHackathonId });
-      if (!hackathonExists) {
-        return res.status(404).json({ message: "Associated hackathon does not exist." });
-      }
+      currentHackathon = await HackathonModel.findOne({ id: parsedHackathonId });
+    } else {
+      currentHackathon = hackathonsInMemory.find((h) => h.id === parsedHackathonId);
+    }
 
+    if (!currentHackathon) {
+      return res.status(404).json({ message: "Associated hackathon does not exist." });
+    }
+
+    // SECURITY: Reject if the current time is strictly after the deadline
+    const currentTime = new Date();
+    // Use the hackathon's submission deadline, or default to a far future date if undefined
+    const deadlineTime = currentHackathon.submissionDeadline 
+      ? new Date(currentHackathon.submissionDeadline) 
+      : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+
+    if (currentTime > deadlineTime) {
+      return res.status(403).json({ 
+        message: "Submission rejected. The deadline for this hackathon has passed." 
+      });
+    }
+
+    if (getIsConnected()) {
       const totalCount = await SubmissionModel.countDocuments();
       const newSubmission = await SubmissionModel.create({
         id: totalCount + 1,
@@ -41,10 +60,6 @@ const createSubmission = async (req, res) => {
     }
 
     // Fallback to in-memory store
-    const hackathonExists = hackathonsInMemory.some((h) => h.id === parsedHackathonId);
-    if (!hackathonExists) {
-      return res.status(404).json({ message: "Associated hackathon does not exist." });
-    }
 
     const newId = submissionsInMemory.length > 0 ? Math.max(...submissionsInMemory.map((s) => s.id)) + 1 : 1;
 
